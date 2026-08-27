@@ -1,6 +1,8 @@
 # Assembly Language Study
 #### 취미용
 
+# test1-lv2.asm 수정
+
 ### 구성
 * 파일1.asm, 파일1.c 이름이 같고 확장자만 다른 두 파일은 같은 내용을 포함함
 * https://godbolt.org/ 사이트의 도움을 받음
@@ -283,3 +285,86 @@ _start:             ; 전역 레이블
 
 이정도만 하고 이제 다시 조건있는 jmp로 넘어가도록 하자.
 
+일단 먼저 알아야 할 것이 바로 '상태 플래그'  
+어셈블리어는 CMP나 SUB 같은 연산을 한 뒤, 그 결과를 CPU의 EFLAGS 레지스터에 기록함, 이 레지스터에 기록된 플래그 값을 확인하여 조건부로 점프를 진행함
+
+주요 플래그
+- ZF(Zero Flag): 이름 그대로 연산 결과가 0이면 1로 설정
+- CF(Carry Flag): 부호 없는 연산에서 올림/내림이 발생하면 1로 설정(뭔소린지 모르겠음)
+- SF(Sign Flag): 연산 결과에 sign 즉, '-'부호가 생기면 1로 설정
+- OF(Overflow Flag): 부호 있는 연산에서 오버플로우가 발생하면 1로 설정
+
+이제 뭐가 많음
+
+자주 쓰이는 조건부 점프 명령어들
+
+* 동등 비교(부호 상관 없음)
+- JE(Jump if Equal)/JZ(Jump if Zero): 결과가 같거나 0일 때 점프(ZF = 1)
+- JNE(Jump if Not Equal)/JNZ(Jump if Not Zero): 결과가 다르거나 0이 아닐 때 점프(ZF = 0)
+
+* 부호 없는 정수(Unsigned 비교)
+- JA(Jump if Above): 기준값이 더 클 때 점프(CF = 0 및 ZF = 0)
+- JAE(Jump if Above or Equal): 기준값이 크거나 같을 때 점프
+- JB(Jump if Below): 기준값이 더 작을 때 점프(CF = 1)
+- JBE(Jump if Below or Equal): 기준값이 작거나 같을 때 점프(CF = 0 또는 ZF = 1)
+
+* 부호 있는 정수(Signed) 비교
+- JG(Jump if Greater): 기준값이 더 클 때 점프
+- JGE(Jump if Greater or Equal): 기준값이 크거나 같을 때 점프
+- JL(Jump if Less): 기준값이 더 작을 때 점프
+- JLE(Jump if Less or Equal): 기준값이 더 작거나 같을 때 점프
+
+간단한 예문 하나
+```
+mov DWORD PTR [rbp-4], 10
+mov DWORD PTR [rbp-8], 9
+
+mov eax, DWORD PTR [rbp-4]
+cmp eax, DWORD PTR [rbp-8] ; eax값과 rbp-8 값 비교
+jne NO_EQUAL ; 플래그 ZF = 0이라면 NO_EQUAL로 이동
+
+mov ebx, 1 ; 값이 같다면 실행될 코드
+mov DWORD PTR [rbp-12], ebx
+jmp END ; NO_EQUAL을 실행하지 않고 END 레이블로 무조껀 이동
+
+NO_EQUAL: ; JNE에서 넘어올 레이블
+    mov ebx, 0
+    mov DWORD PTR [rbp-12], ebx
+
+END: ; 정상 종료 레이블
+    pop rbp
+    ret
+```
+
+---
+
+연산자
+
+당연하게도 어셈블리어에도 연산자는 있다 연산자가 없으면 뭘 할 수가 없는게 당연하니말이다.
+
+생각보다 간단한데
+```
+add         덧셈        add [목적지], [값/레지스터]
+sub         뺄셈        sub [목적지], [값/레지스터]
+imul        곱셈        imul [목적지], [값/레지스터]
+inc/dec     1증/감      inc/dec eax
+and         비트 연산   and [목적지], 1
+```
+이런 모양이다. add, sub, imul, inc/dec는 뭐 다른 언어에서도 흔하게 많이 쓰던 것이지만 and는 조금 어색하다. 분명 비트 and 연산자를 아는데 여기서는 뭔가 어색하다.  
+
+and 연산자의 예제? 를 보여주자면
+```
+; eax에 6이 있다고 가정
+and eax, 5
+-> 6 = 0110(이진수)
+-> 5 = 0101(이진수)
+결과값 = 0100 = 4
+```
+이런 식이다.
+
+이 and 연산자를 사용하는 곳으로는 아주 아주 기초적으로는 짝수인가 홀수인가를 비교할 때 사용할 수 있다.
+```
+and eax, 1
+eax에 1111이 들어있다면 0001이 연산되어 홀수임을 알 수 있고
+eax에 1010이 들어있다면 0000이 연산되어 짝수임을 알 수 있다.
+```
