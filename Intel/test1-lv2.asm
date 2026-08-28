@@ -11,26 +11,25 @@
         cmp eax, 4
         jg .E
 
-        and eax, 1
+        test eax, 1
         jz .L2
 
         mov ecx, DWORD PTR [rbp-8]
         add ecx, eax
         mov DWORD PTR [rbp-8], ecx
 
-        inc eax
-        mov DWORD PTR [rbp-12], eax
-
-        jmp .L2
+        jmp .L3
 
     .L2:
         mov ebx, DWORD PTR [rbp-4]
         add ebx, eax
         mov DWORD PTR [rbp-4], ebx
 
+        jmp .L3
+
+    .L3:
         inc eax
         mov DWORD PTR [rbp-12], eax
-
         jmp .L1
 
     .E:
