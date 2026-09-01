@@ -367,7 +367,7 @@ eax에 1111이 들어있다면 0001이 연산되어 홀수임을 알 수 있고
 eax에 1010이 들어있다면 0000이 연산되어 짝수임을 알 수 있다.
 ```
 
-*추가*
+*추가*  
 and와 test
 
 and와 test는 기본적으로 완전히 똑같은 연산을 실행하지만 and는 레지스터값을 바꾸어 연산하고 test는 레지스터의 값을 바꾸지 않고 연산한다.
@@ -409,3 +409,72 @@ movsx       8/16->16/32/64 부호 확장 복사
 movzx       부호 상관 없이 남는 상위 비트를 0으로 채우며 복사(양수 전용)
 ```
 나중에 쓸 일 생기면 그 때 설명하도록 하겠음.
+
+---
+
+call/ret
+
+함수의 호출과 복귀 같은 부분.  
+call: 'call 레이블명'이러한 형식으로 작성되며 그 레이블로 이동하며 call이 작성된 다음 줄의 주소를 저장함
+ret: 이동한 레이블에서 call이 마지막으로 저장했던 주소로 다시 이동함
+
+간단한 예시로는
+```
+start:
+    mov eax, 10
+    mov DWORD PTR [rbp-4], 20
+    call def
+
+    mov DWORD PTR [rbp-8], eax
+
+def:
+    add eax, DWORD PTR [rbp-4]
+    ret
+```
+start 레이블에서 변수를 생성하고 def 레이블로 이동하여 합연산 후 복귀, 마지막으로 eax값을 rbp-8에 넣는 것으로 끝이 난다.
+
+여기서 생기는 궁금증은  
+'그럼 얘는 함수인건가? c언어처럼?' 음, 맞는데 다르다 결과값으로 보면 같을 수 있겠지만 전혀 다르다. 예시
+```
+int def(int a, int b) {
+
+    return a + b;
+}
+
+int main() {
+
+    int a = 10;
+    int b = 20;
+    int sum = def(a, b);
+}
+```
+c언어로 작성한 모습이다. 언뜻 보기에는 다른 것 없이 완전히 똑같은 구문이지만 확연한 차이가 있다.  
+바로 C언어의 def의 함수는 개별적인 메모리값을 갖는 반면 ASM에서는 같은 메모리값에서 연산하며 동일한 메모리를 사용한다는 것이다.  
+얘는 그럼 무슨 역할을 하는가?  
+사실 잘 모르겠다. 그냥 탑다운 형식의 코드에서 별도의 연산 공간을 갖기 위해서? 정도로 생각하기로 했다. 만약
+```
+start:
+    mov DWORD PTR [rbp-4], 10
+    mov DWORD PTR [rbp-8], 20
+    call sum
+
+    mov DWORD PTR [rbp-12], eax
+
+start2:
+    mov DWORD PTR [rbp-4], 8
+    mov DWORD PTR [rbp-8], 9
+    call sum
+
+    mov DWORD PTR [rbp-16], eax
+
+sum:
+    mov eax, DWORD PTR [rbp-4]
+    mov ebx, DWORD PTR [rbp-8]
+    add eax, ebx
+    ret
+```
+이런 식으로 수차례 사용하기 위해서 사용된 것일 수도 있다.
+그냥 jmp를 하는데 돌아와야 한다 싶으면 jmp를 두 번 쓰는 것이 아닌 간편하게 call/ret 조합으로 사용하는 것 같기도 하다.
+
+---
+
