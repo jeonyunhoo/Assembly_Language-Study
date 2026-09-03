@@ -13,7 +13,7 @@
 
     _def1:
         mov DWORD PTR [rbp-8], 20
-        add eax, DWPRD PTR [rbp-8]
+        add eax, DWORD PTR [rbp-8]
         ret ; 연산을 끝낸 뒤 call이 마지막으로 저장한 주소(10번줄로 돌아감)
 
     _end:
